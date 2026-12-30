@@ -20,3 +20,7 @@ Un archivo por canción, por ejemplo:
 Si no se indica tono o momento se asigna C / Sin clasificar, que se pueden editar. Los archivos de letras con acordes sin corchetes se importan como texto; deben adaptarse al formato indicado para transponerse.
 
 Una canción puede tener varios tiempos litúrgicos; sin tiempo asignado se muestra en todos. Las canciones previamente guardadas se conservan.
+
+## Repertorio compartido (versión 6)
+Cloudflare D1 conserva los cantos compartidos. El Worker valida cada escritura y utiliza una sesión de encargado por cookie segura. Configurar los secretos de producción CANTORAL_EDITOR_CODE y CANTORAL_SESSION_KEY en el alojamiento; jamás incluir sus valores en GitHub. Las lecturas son públicas; las escrituras requieren conexión y clave. Cada dispositivo conserva las canciones descargadas con IndexedDB y sincroniza solo cambios. Los cantos antiguos guardados localmente se conservan; no se publican automáticamente. Un encargado puede publicarlos desde el menú al abrirlos. Solo se deben publicar materiales de los que se tenga autorización.
+Pruebas: node test.cjs; node worker/test.mjs (Node 24); node scripts/build.mjs. Migración: drizzle/0000_cantoral.sql.
