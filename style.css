@@ -89,3 +89,32 @@ header{position:relative;z-index:5}
   .controls .outline{min-height:44px}
 }
 #moreSongs{width:100%;margin-top:10px}#syncStatus{font-size:13px;line-height:1.5;margin-top:15px}#loginDialog{width:min(430px,calc(100vw - 26px))}
+
+/* Cantos de misa: selector de momentos y lectura musical existente. */
+#massLibrary{min-width:0}
+#massLibrary h1{margin-bottom:3px}
+.mass-description{font-size:14px;line-height:1.5;color:var(--muted);margin:12px 0 15px}
+.mass-slots{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.mass-tab{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;padding:11px 13px;border:1px solid var(--border);background:#f7f8f4;text-align:left;color:var(--ink);font-weight:650;min-height:64px;overflow-wrap:anywhere}
+.mass-tab strong{font-size:14px;color:var(--accent)}
+.mass-tab small{font-size:14px;line-height:1.35;font-weight:500}
+.mass-tab.active{border-color:#91b3a1;background:#e5efe8;box-shadow:inset 3px 0 var(--accent)}
+.mass-tab:disabled{opacity:.62;cursor:default}
+.mass-actions{display:flex;gap:10px;flex-direction:column;margin-top:16px}
+.mass-actions button{width:100%}
+.mass-reader-tabs{display:none}
+.mass-view #massEmpty{display:grid}
+.mass-choices{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 14px;margin-top:6px}
+.mass-choices>label{min-width:0}
+.mass-choices select{max-width:100%;min-width:0}
+@media(min-width:520px){.mass-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  #massLibrary{padding:16px;border-radius:16px;box-shadow:none}
+  #massLibrary h1{font-size:27px}
+  .mass-slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .mass-tab{padding:10px;min-height:76px}
+  .mass-view.reading .mass-reader-tabs{display:flex;overflow-x:auto;gap:8px;margin:0 0 16px;padding:3px 2px 9px;scrollbar-width:thin}
+  .mass-reader-tabs .mass-tab{flex:0 0 min(152px,55vw);min-height:62px}
+  .mass-view.focus-mode .mass-reader-tabs{display:none}
+}
+@media(max-width:340px){#massLibrary{padding:13px}.mass-tab{padding:8px}.mass-tab small{font-size:13px}}

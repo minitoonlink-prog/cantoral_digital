@@ -1,4 +1,5 @@
 const MOMENTS=['Entrada','Piedad','Gloria','Aleluya','Ofertorio','Santo','Cordero','Comunión','Salida','Adoración'];
+const MASS_MOMENTS=MOMENTS.filter(m=>m!=='Adoración');
 const SEASONS=['Adviento','Navidad','Cuaresma','Triduo Pascual','Pascua','Tiempo Ordinario'];
 const KEYS=new Set('C C# Db D D# Eb E F F# Gb G G# Ab A A# Bb B'.split(' ').flatMap(k=>[k,k+'m']));
 const encoder=new TextEncoder(), COOKIE='cantoral_editor', TTL=86400;
@@ -14,6 +15,17 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function valid(s){return s&&UUID.test(s.id)&&typeof s.title==='string'&&s.title.trim().length>0&&s.title.trim().length<=120&&MOMENTS.includes(s.moment)&&KEYS.has(s.key)&&typeof s.body==='string'&&s.body.trim().length>0&&s.body.length<=30000&&Array.isArray(s.seasons)&&s.seasons.length<=6&&s.seasons.every(v=>SEASONS.includes(v))}
 function row(r){return r.deleted?{id:r.id,deleted:true,version:r.version}:{id:r.id,title:r.title,moment:r.moment,key:r.song_key,body:r.body,seasons:JSON.parse(r.seasons),version:r.version};}
 async function getBody(req){if(!(req.headers.get('Content-Type')||'').startsWith('application/json'))throw Error('JSON requerido');const t=await req.text();if(t.length>100000)throw Error('Solicitud demasiado grande');return JSON.parse(t)}
+
+async function massPlan(db){
+  const list=await db.prepare('SELECT p.version,e.key AS moment,s.id AS song_id FROM mass_plan p LEFT JOIN json_each(p.slots) e ON 1=1 LEFT JOIN songs s ON s.id=e.value AND s.moment=e.key AND s.deleted=0 WHERE p.id=1').all();
+  const rows=list.results||[];
+  return {version:rows[0]?.version||0,slots:Object.fromEntries(rows.filter(x=>x.song_id).map(x=>[x.moment,x.song_id]))};
+}
+function validMassPlan(data){
+  return !!data&&Number.isSafeInteger(data.version)&&data.version>=0&&data.slots&&typeof data.slots==='object'&&!Array.isArray(data.slots)&&Object.entries(data.slots).every(([moment,id])=>MASS_MOMENTS.includes(moment)&&typeof id==='string'&&UUID.test(id));
+}
+// Validate each referenced song as part of the same atomic write as the version check.
+const MASS_SLOTS_EXIST='NOT EXISTS (SELECT 1 FROM json_each(?) e LEFT JOIN songs s ON s.id=e.value AND s.moment=e.key AND s.deleted=0 WHERE s.id IS NULL)';
 async function api(req,env,url){
   const path=url.pathname,method=req.method;
   if(method!=='GET'&&req.headers.get('Origin')!==url.origin)return error('Origen no permitido.',403);
@@ -27,6 +39,22 @@ async function api(req,env,url){
   }
   if(path==='/api/logout'&&method==='POST')return json({editor:false},200,{'Set-Cookie':setCookie('',0)});
   if(!env.DB)return error('Base de datos no disponible.',503);
+  if(path==='/api/mass'&&method==='GET')return json({plan:await massPlan(env.DB)});
+  if(path==='/api/mass'&&method==='POST'){
+    if(!await authorized(req,env))return error('Acceso de encargado requerido.',401);
+    let data;try{data=await getBody(req)}catch{return error('Solicitud inválida.')}
+    if(!validMassPlan(data))return error('Revisa los momentos y canciones de la misa.');
+    const slots=JSON.stringify(data.slots),v=data.version;
+    const result=v===0
+      ?await env.DB.prepare('INSERT INTO mass_plan(id,version,slots) SELECT 1,1,? WHERE '+MASS_SLOTS_EXIST+' ON CONFLICT(id) DO NOTHING').bind(slots,slots).run()
+      :await env.DB.prepare('UPDATE mass_plan SET slots=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=1 AND version=? AND '+MASS_SLOTS_EXIST).bind(slots,v,slots).run();
+    if(!result.meta?.changes){
+      const current=await massPlan(env.DB);
+      if(current.version!==v)return error('Otra persona cambió los cantos de misa. Actualiza y vuelve a seleccionar.',409);
+      return error('Una canción ya no está publicada o no corresponde a ese momento.',400);
+    }
+    return json({plan:await massPlan(env.DB)});
+  }
   if(path==='/api/songs'&&method==='GET'){
     const str=url.searchParams.get('since')||'0';if(!/^\d{1,16}$/.test(str)||!Number.isSafeInteger(Number(str)))return error('Cursor inválido.');
     const since=Number(str),list=await env.DB.prepare('SELECT c.revision, s.* FROM song_changes c JOIN songs s ON s.id=c.song_id WHERE c.revision>? ORDER BY c.revision LIMIT 200').bind(since).all();
