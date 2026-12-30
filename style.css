@@ -46,3 +46,45 @@ header{position:relative;z-index:5}
   .brand .logo{width:35px;height:35px;font-size:24px}
   .filter-grid{grid-template-columns:1fr}
 }
+
+/* Mobile-first controls: two full-width filters, no truncated labels. */
+@media(max-width:760px){
+  header{position:sticky;top:0;padding:10px 14px;min-height:62px;gap:12px;box-shadow:0 2px 8px #152b2720}
+  body.focus-mode header{display:none}
+  main{padding:10px;max-width:100%}
+  #library{padding:16px;border-radius:16px;box-shadow:none}
+  #library .side-heading{margin-bottom:7px}
+  #library h1{font-size:27px}
+  #library .field-label{font-size:14px}
+  #search{font-size:16px;min-height:48px}
+  .filter-heading{margin:16px 0 7px}
+  .filter-grid{grid-template-columns:1fr;gap:0}
+  .filter-field{background:transparent;border:0;border-radius:0;padding:7px 0}
+  .filter-field .field-label{color:var(--ink);margin-bottom:6px}
+  .filter-field select{font-size:16px;min-height:48px;padding:10px 12px;width:100%}
+  .list-head{margin-top:10px}
+  .song-card{min-height:66px;padding:12px 13px;border-radius:11px}
+  .song-card strong{font-size:17px}
+  .song-card small{line-height:1.45}
+  .menu-panel{width:min(300px,calc(100vw - 28px));max-height:calc(100dvh - 80px);overflow:auto}
+  .menu-action{min-height:46px}
+  .content{padding:16px;box-shadow:none;border-radius:16px}
+  .song-top>div{min-width:0}
+  .song-top h2,.tag{overflow-wrap:anywhere;max-width:100%}
+  .controls>div{min-width:0;max-width:100%}
+  .controls select{max-width:100%}
+  .control-group button{min-width:44px}
+  dialog input,dialog select,dialog textarea{font-size:16px}
+  dialog .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(min-width:520px) and (max-width:760px){
+  .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media(max-width:340px){
+  main{padding:8px}
+  #library,.content{padding:13px}
+  .brand small{font-size:10px}
+  .manage summary{padding:0 10px}
+  .controls{gap:8px}
+  .controls .outline{min-height:44px}
+}

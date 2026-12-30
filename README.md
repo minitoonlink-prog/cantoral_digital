@@ -17,6 +17,6 @@ Un archivo por canción, por ejemplo:
 {c: Verso}
 [C]Texto de prueba [G/B]para verificar.
 ```
-Si no se indica tono o momento se asigna C / Otros, que se pueden editar. Los archivos de letras con acordes sin corchetes se importan como texto; deben adaptarse al formato indicado para transponerse. 
+Si no se indica tono o momento se asigna C / Sin clasificar, que se pueden editar. Los archivos de letras con acordes sin corchetes se importan como texto; deben adaptarse al formato indicado para transponerse.
 
 Una canción puede tener varios tiempos litúrgicos; sin tiempo asignado se muestra en todos. Las canciones previamente guardadas se conservan.
