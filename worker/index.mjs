@@ -17,7 +17,7 @@ function row(r){return r.deleted?{id:r.id,deleted:true,version:r.version}:{id:r.
 async function getBody(req){if(!(req.headers.get('Content-Type')||'').startsWith('application/json'))throw Error('JSON requerido');const t=await req.text();if(t.length>100000)throw Error('Solicitud demasiado grande');return JSON.parse(t)}
 
 async function massPlan(db){
-  const list=await db.prepare('SELECT p.version,e.key AS moment,s.id AS song_id FROM mass_plan p LEFT JOIN json_each(p.slots) e ON 1=1 LEFT JOIN songs s ON s.id=e.value AND s.moment=e.key AND s.deleted=0 WHERE p.id=1').all();
+  const list=await db.prepare(`SELECT p.version,e.key AS moment,s.id AS song_id FROM mass_plan p LEFT JOIN json_each(p.slots) e ON 1=1 LEFT JOIN songs s ON s.id=e.value AND (s.moment=e.key OR (e.key IN ('Entrada','Comunión','Salida') AND s.moment IN ('Entrada','Comunión','Salida','Adoración'))) AND s.deleted=0 WHERE p.id=1`).all();
   const rows=list.results||[];
   return {version:rows[0]?.version||0,slots:Object.fromEntries(rows.filter(x=>x.song_id).map(x=>[x.moment,x.song_id]))};
 }
@@ -25,7 +25,7 @@ function validMassPlan(data){
   return !!data&&Number.isSafeInteger(data.version)&&data.version>=0&&data.slots&&typeof data.slots==='object'&&!Array.isArray(data.slots)&&Object.entries(data.slots).every(([moment,id])=>MASS_MOMENTS.includes(moment)&&typeof id==='string'&&UUID.test(id));
 }
 // Validate each referenced song as part of the same atomic write as the version check.
-const MASS_SLOTS_EXIST='NOT EXISTS (SELECT 1 FROM json_each(?) e LEFT JOIN songs s ON s.id=e.value AND s.moment=e.key AND s.deleted=0 WHERE s.id IS NULL)';
+const MASS_SLOTS_EXIST=`NOT EXISTS (SELECT 1 FROM json_each(?) e LEFT JOIN songs s ON s.id=e.value AND (s.moment=e.key OR (e.key IN ('Entrada','Comunión','Salida') AND s.moment IN ('Entrada','Comunión','Salida','Adoración'))) AND s.deleted=0 WHERE s.id IS NULL)`;
 async function api(req,env,url){
   const path=url.pathname,method=req.method;
   if(method!=='GET'&&req.headers.get('Origin')!==url.origin)return error('Origen no permitido.',403);

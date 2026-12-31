@@ -11,3 +11,15 @@ assert.deepEqual(M.chordLine(adjacent).map(x=>M.transpose(x.chord,2,'sharp')),['
 assert.equal(M.chordLine('[C]a[G]mor').map(x=>x.lyric).join(''),'amor');
 assert.deepEqual(M.chordLine('[Cmaj7] [Ebm7]'),[{chord:'Cmaj7',lyric:' '},{chord:'Ebm7',lyric:''}]);
 console.log('Acordes consecutivos, cifrado y letra sin alteraciones: OK');
+
+const flexible=['Entrada','Comunión','Salida'];
+for(const target of M.MOMENTS)for(const moment of M.MOMENTS){
+  const song={moment};
+  const expected=target!=='Adoración'&&((flexible.includes(target)&&[...flexible,'Adoración'].includes(moment))||moment===target);
+  assert.equal(M.massEligible(song,target),expected,target+' / '+moment);
+}
+for(const target of M.MOMENTS){
+  for(const state of ['local','demo','deleted'])assert.equal(M.massEligible({moment:target,[state]:true},target),false);
+  assert.equal(M.massEligible(null,target),false);
+}
+console.log('Selector de misa: matriz completa de momentos y exclusión de cantos no publicados: OK');

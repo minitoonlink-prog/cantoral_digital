@@ -40,7 +40,7 @@ export function createMigration(snapshot){
   for(const [moment,id] of entries){
     check(moments.slice(0,9).includes(moment)&&typeof id==='string'&&uuid.test(id),'Momento o UUID en selección de misa inválido.');
     const song=lookup.get(id.toLowerCase());
-    check(song&&song.moment===moment&&song.id===id,'La selección referencia un canto inexistente, retirado o de otro momento.');
+    check(song&&(song.moment===moment||(['Entrada','Comunión','Salida'].includes(moment)&&['Entrada','Comunión','Salida','Adoración'].includes(song.moment)))&&song.id===id,'La selección referencia un canto inexistente, retirado o de otro momento.');
   }
   if(plan.version)sql.push('INSERT INTO mass_plan(id,version,slots) VALUES(1,'+plan.version+','+literal(JSON.stringify(plan.slots))+');');
   return sql.join('\n')+'\n';

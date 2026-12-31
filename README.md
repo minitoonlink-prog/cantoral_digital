@@ -68,5 +68,8 @@ npx wrangler deploy
 ```
 Usar una clave de sesión aleatoria de al menos 32 bytes y una clave de encargado fuerte, larga y aleatoria. Conservar las dos en un sitio privado. Si los comandos de secretos requieren que exista el Worker, crear/desplegar primero sin secretos (edición bloqueada); completar secretos antes de anunciar el enlace. Cambiar la clave de sesión invalida sesiones anteriores. El código de encargado no es una cuenta individual: las escrituras quedan protegidas por cookie segura de 24 h, origen y versión del registro. La lectura es pública por diseño. Utilizar solo material autorizado para publicar. Considerar protección anti-intentos de contraseña adicional si se utiliza un código corto; no usar PIN numérico.
 
-### Validación tras publicar
+### Cantos de misa (versión 9)
+El encargado puede seleccionar cantos publicados de Entrada, Comunión, Salida y Adoración de forma intercambiable en las tres casillas Entrada, Comunión y Salida, sin modificar su categoría original. No se muestran los cantos fijos (Piedad, Gloria, Aleluya, Ofertorio, Santo y Cordero) en esas casillas. Los otros seis momentos mantienen el filtro por su propia categoría. Cada pestaña indica el momento seleccionado, incluso cuando se utiliza el mismo canto en más de un momento.
+
+## Validación tras publicar
 Abrir la URL workers.dev de la cuenta o el dominio configurado. Comprobar lectura de `/api/session` (editor=false), `/api/songs?since=0`, `/api/mass`, menú y vista en móvil. Confirmar inicio de encargado y transposición; cerrar sesión. Cargar la PWA y comprobar modo sin conexión tras sincronizar. La antigua instalación no se modifica ni redirige; compartir el nuevo enlace solo tras aceptación y verificación.

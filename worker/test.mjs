@@ -63,3 +63,43 @@ assert.equal((await call('/api/mass',{version:3,slots:{}},cookie)).status,200);
 assert.deepEqual(await (await call('/api/mass')).json(),{plan:{version:4,slots:{}}});
 assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM songs').get().n,4);
 console.log('Mass plan: anonymous read, authorization/CSRF, validation, optimistic versioning, published moment matching, categorization/soft deletion safety, clearing, no song mutation: OK');
+
+// Only Entrada, Comunión and Salida accept other general-purpose published songs.
+const free=['Entrada','Comunión','Salida'],restricted=['Piedad','Gloria','Aleluya','Ofertorio','Santo','Cordero'];
+const allMoments=['Entrada','Piedad','Gloria','Aleluya','Ofertorio','Santo','Cordero','Comunión','Salida','Adoración'];
+const catalogue=[];
+for(const moment of allMoments){
+  const item={...sample,id:crypto.randomUUID(),title:'Ejercicio '+moment,moment};
+  assert.equal((await call('/api/songs',item,cookie)).status,200);
+  catalogue.push(item);
+}
+let version=4;
+for(const target of [...free,...restricted]){
+  for(const candidate of catalogue){
+    const accepted=(free.includes(target)&&[...free,'Adoración'].includes(candidate.moment))||target===candidate.moment;
+    const payload={version,slots:{[target]:candidate.id}};
+    const answer=await call('/api/mass',payload,cookie);
+    assert.equal(answer.status,accepted?200:400,target+' / '+candidate.moment);
+    if(accepted){
+      version++;
+      assert.deepEqual(await (await call('/api/mass')).json(),{plan:{version,slots:payload.slots}});
+    }
+  }
+  assert.equal((await call('/api/mass',{version,slots:{[target]:sample.id}},cookie)).status,400);
+  assert.equal((await call('/api/mass',{version,slots:{[target]:crypto.randomUUID()}},cookie)).status,400);
+}
+const cross= catalogue.find(x=>x.moment==='Adoración');
+const repeated=Object.fromEntries(free.map(target=>[target,cross.id]));
+assert.equal((await call('/api/mass',{version,slots:repeated},cookie)).status,200);version++;
+assert.deepEqual(await (await call('/api/mass')).json(),{plan:{version,slots:repeated}});
+assert.equal((await call('/api/songs',{...cross,moment:'Entrada',version:1},cookie)).status,200);
+assert.deepEqual(await (await call('/api/mass')).json(),{plan:{version,slots:repeated}});
+assert.equal((await call('/api/songs',{...cross,moment:'Gloria',version:2},cookie)).status,200);
+assert.deepEqual(await (await call('/api/mass')).json(),{plan:{version,slots:{}}});
+assert.equal((await call('/api/mass',{version,slots:repeated},cookie)).status,400);
+assert.equal((await call('/api/songs',{...cross,moment:'Adoración',version:3},cookie)).status,200);
+assert.deepEqual(await (await call('/api/mass')).json(),{plan:{version,slots:repeated}});
+assert.equal((await call('/api/songs/delete',{id:cross.id,version:4},cookie)).status,200);
+assert.deepEqual(await (await call('/api/mass')).json(),{plan:{version,slots:{}}});
+assert.equal((await call('/api/mass',{version,slots:repeated},cookie)).status,400);
+console.log('Mass flexible slots: complete moment matrix, shared read, duplicate slots, reclassification, deletion and missing IDs: OK');

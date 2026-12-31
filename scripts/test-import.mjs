@@ -22,5 +22,7 @@ assert.throws(()=>createMigration({...snapshot,plan:{version:4,slots:{Piedad:id}
 assert.throws(()=>createMigration({...snapshot,plan:{version:0,slots:{Entrada:id}}}),/inicial/);
 assert.throws(()=>createMigration({...snapshot,plan:{version:4,slots:{Adoración:id}}}),/inválido/);
 assert.throws(()=>createMigration({...snapshot,songs:[{...song,body:'mal\0'}]}),/datos inválidos/);
+for(const moment of ['Entrada','Comunión','Salida'])assert.doesNotThrow(()=>createMigration({...snapshot,songs:[{...song,moment:'Adoración'}],plan:{version:4,slots:{[moment]:id}}}));
+for(const moment of ['Entrada','Comunión','Salida'])assert.throws(()=>createMigration({...snapshot,songs:[{...song,moment:'Gloria'}],plan:{version:4,slots:{[moment]:id}}}),/otro momento/);
 db.close();
 console.log('Importación: UUID/versiones, cifrado literal, guardia de BD vacía, selección válida y rechazo de datos erróneos: OK');

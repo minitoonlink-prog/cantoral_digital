@@ -3,11 +3,12 @@ const {chromium}=require('playwright');
 const fs=require('node:fs');
 const http=require('node:http');
 const path=require('node:path');
-const fixture={id:'00000000-0000-4000-8000-000000000001',title:'Ejercicio de espaciado',moment:'Entrada',key:'C',body:'[Cmaj7][Ebm7][F#sus4][G/B]Palabra\n[C]a[G]mor\n[Cmaj7][Ebm7][F#sus4][G/B][F#m7][Bm7b5][G7]texto largo de ejemplo',version:1,seasons:[]};
+const fixture={id:'00000000-0000-4000-8000-000000000001',title:'Ejercicio de espaciado',moment:'Adoración',key:'C',body:'[Cmaj7][Ebm7][F#sus4][G/B]Palabra\n[C]a[G]mor\n[Cmaj7][Ebm7][F#sus4][G/B][F#m7][Bm7b5][G7]texto largo de ejemplo',version:1,seasons:[]};
+const fixed={...fixture,id:'00000000-0000-4000-8000-000000000002',title:'Ejercicio fijo',moment:'Piedad'};
 const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost');
-  const api={'/api/songs':{songs:Number(url.searchParams.get('since'))?[]:[fixture],cursor:1,more:false},'/api/session':{editor:false},'/api/mass':{plan:{version:1,slots:{Entrada:fixture.id}}}};
+  const api={'/api/songs':{songs:Number(url.searchParams.get('since'))?[]:[fixture,fixed],cursor:2,more:false},'/api/session':{editor:true},'/api/mass':{plan:{version:1,slots:{Entrada:fixture.id,Comunión:fixture.id,Salida:fixture.id,Piedad:fixed.id}}}};
   if(api[url.pathname]){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(api[url.pathname]))}
   const name=url.pathname==='/'?'index.html':url.pathname.slice(1);
   if(!/^[\w.-]+$/.test(name)||!fs.existsSync(path.join(__dirname,name))){res.statusCode=404;return res.end()}
@@ -51,7 +52,21 @@ async function checkSpacing(page){
       await page.locator('#focus').click();
       await page.locator('#manage summary').click();
       await page.locator('#showMass').click();
+      await page.locator('#editMass').click();
+      for(const moment of ['Entrada','Comunión','Salida']){
+        const options=await page.locator(`#massChoices select[name="${moment}"] option`).evaluateAll(items=>items.map(x=>x.value));
+        assert.ok(options.includes(fixture.id));assert.ok(!options.includes(fixed.id));
+      }
+      const fixedOptions=await page.locator('#massChoices select[name="Piedad"] option').evaluateAll(items=>items.map(x=>x.value));
+      assert.ok(fixedOptions.includes(fixed.id));assert.ok(!fixedOptions.includes(fixture.id));
+      await page.locator('#cancelMass').click();
       await page.locator('#massSlots button').first().click();
+      assert.equal(await page.locator('#moment').textContent(),'Entrada · Todo el año');
+      assert.equal(await page.locator('#massReaderTabs .active').count(),1);
+      await checkSpacing(page);
+      await page.locator('#massReaderTabs button').filter({hasText:'Comunión'}).click();
+      assert.equal(await page.locator('#moment').textContent(),'Comunión · Todo el año');
+      assert.equal(await page.locator('#massReaderTabs .active').count(),1);
       await checkSpacing(page);
       assert.deepEqual(errors,[]);
       await page.close();
