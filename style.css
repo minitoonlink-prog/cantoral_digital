@@ -118,3 +118,6 @@ header{position:relative;z-index:5}
   .mass-view.focus-mode .mass-reader-tabs{display:none}
 }
 @media(max-width:340px){#massLibrary{padding:13px}.mass-tab{padding:8px}.mass-tab small{font-size:13px}}
+
+/* Keep adjacent chord names distinct without inserting spaces into lyrics or the stored score. */
+.chord.has-chord{padding-inline-end:.55em}

@@ -4,3 +4,10 @@ assert.equal(M.transpose('Cmaj7',2),'Dmaj7');assert.equal(M.transpose('G/B',2),'
 assert.equal(M.seasonMatches({seasons:['Adviento','Navidad']},'Navidad'),true);assert.equal(M.seasonMatches({seasons:['Adviento']},'Pascua'),false);assert.equal(M.seasonMatches({},'Pascua'),true);assert.equal(M.seasonMatches({seasons:['Cuaresma']},''),true);console.log('Tiempos litúrgicos: OK');
 
 assert.deepEqual(M.MOMENTS,["Entrada","Piedad","Gloria","Aleluya","Ofertorio","Santo","Cordero","Comunión","Salida","Adoración"]);assert.equal(M.canonicalMoment("Perdón"),"Piedad");assert.equal(M.canonicalMoment("Cordero de Dios"),"Cordero");assert.equal(M.canonicalMoment("comunion"),"Comunión");assert.equal(M.canonicalMoment("Salmo"),"Salmo");assert.equal(M.canonicalMoment(""),"Sin clasificar");console.log("Diez momentos y compatibilidad anterior: OK");
+
+const adjacent='[Cmaj7][Ebm7]Texto [F#sus4][G/B]original';
+assert.deepEqual(M.chordLine(adjacent),[{chord:'Cmaj7',lyric:''},{chord:'Ebm7',lyric:'Texto '},{chord:'F#sus4',lyric:''},{chord:'G/B',lyric:'original'}]);
+assert.deepEqual(M.chordLine(adjacent).map(x=>M.transpose(x.chord,2,'sharp')),['Dmaj7','Fm7','G#sus4','A/C#']);
+assert.equal(M.chordLine('[C]a[G]mor').map(x=>x.lyric).join(''),'amor');
+assert.deepEqual(M.chordLine('[Cmaj7] [Ebm7]'),[{chord:'Cmaj7',lyric:' '},{chord:'Ebm7',lyric:''}]);
+console.log('Acordes consecutivos, cifrado y letra sin alteraciones: OK');
