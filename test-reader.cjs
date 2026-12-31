@@ -40,6 +40,9 @@ async function checkSpacing(page){
       const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.goto(url);
+      await page.locator('#season').selectOption('Navidad');
+      assert.equal(await page.getByText(fixture.title,{exact:true}).count(),0);
+      await page.locator('#season').selectOption('Tiempo Ordinario');
       await page.getByText(fixture.title,{exact:true}).first().click();
       await checkSpacing(page);
       await page.locator('#up').click();
@@ -61,11 +64,11 @@ async function checkSpacing(page){
       assert.ok(fixedOptions.includes(fixed.id));assert.ok(!fixedOptions.includes(fixture.id));
       await page.locator('#cancelMass').click();
       await page.locator('#massSlots button').first().click();
-      assert.equal(await page.locator('#moment').textContent(),'Entrada · Todo el año');
+      assert.equal(await page.locator('#moment').textContent(),'Entrada · Tiempo Ordinario');
       assert.equal(await page.locator('#massReaderTabs .active').count(),1);
       await checkSpacing(page);
       await page.locator('#massReaderTabs button').filter({hasText:'Comunión'}).click();
-      assert.equal(await page.locator('#moment').textContent(),'Comunión · Todo el año');
+      assert.equal(await page.locator('#moment').textContent(),'Comunión · Tiempo Ordinario');
       assert.equal(await page.locator('#massReaderTabs .active').count(),1);
       await checkSpacing(page);
       assert.deepEqual(errors,[]);

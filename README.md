@@ -73,3 +73,6 @@ El encargado puede seleccionar cantos publicados de Entrada, Comunión, Salida y
 
 ## Validación tras publicar
 Abrir la URL workers.dev de la cuenta o el dominio configurado. Comprobar lectura de `/api/session` (editor=false), `/api/songs?since=0`, `/api/mass`, menú y vista en móvil. Confirmar inicio de encargado y transposición; cerrar sesión. Cargar la PWA y comprobar modo sin conexión tras sincronizar. La antigua instalación no se modifica ni redirige; compartir el nuevo enlace solo tras aceptación y verificación.
+
+### Filtros de tiempo liturgico
+Sin tiempo asignado, el canto se considera Tiempo Ordinario para visualizacion y filtrado. Los tiempos especiales muestran solo los cantos marcados expresamente. No cambia la base de datos.
