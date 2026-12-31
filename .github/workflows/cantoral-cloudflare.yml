@@ -26,3 +26,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: '074649c4a1d8a5c006e80e23fb9acd5d'
           WRANGLER_SEND_METRICS: 'false'
         run: npx wrangler deploy --keep-vars
+      - name: Verify new public HTTPS API
+        run: |
+          curl --fail --silent --show-error --retry 6 --retry-delay 10 --retry-all-errors --max-time 15 'https://cantoral-liturgico.minitoonlink.workers.dev/api/songs?since=0' -o /tmp/cantoral-api.json
+          node -e 'const d=require("/tmp/cantoral-api.json"); if(!Array.isArray(d.songs)) throw new Error("API response invalid"); console.log("HTTPS API confirmed; catalog changes:",d.songs.length)'
