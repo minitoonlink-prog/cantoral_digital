@@ -1,0 +1,13 @@
+name = "cantoral-liturgico"
+main = "dist/server/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[build]
+command = "node scripts/build.mjs"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cantoral-liturgico"
+database_id = "REEMPLAZAR_CON_UUID_DE_CLOUDFLARE"
+migrations_dir = "drizzle"

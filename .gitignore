@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+*.snapshot.json
+drizzle/0002_import_snapshot.sql

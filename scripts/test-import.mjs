@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {createMigration} from './import-snapshot.mjs';
+const id='00000000-0000-4000-8000-000000000001',song={id,title:"Texto 'prueba'; --",moment:'Entrada',key:'C',body:"[Cmaj7][Em]Prueba\n'; DROP TABLE songs; --",seasons:['Tiempo Ordinario'],version:8};
+const snapshot={songs:[song],plan:{version:4,slots:{Entrada:id}}};
+const schema=['0000_cantoral.sql','0001_mass_plan.sql'].map(x=>readFileSync(new URL('../drizzle/'+x,import.meta.url),'utf8')).join('\n');
+const db=new DatabaseSync(':memory:');db.exec(schema);
+function apply(sql){db.exec('BEGIN');try{db.exec(sql);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
+apply(createMigration(snapshot));
+assert.deepEqual({...db.prepare('SELECT id,title,body,version,deleted FROM songs').get()},{id,title:song.title,body:song.body,version:8,deleted:0});
+assert.equal(db.prepare('SELECT COUNT(*) n FROM song_changes').get().n,1);
+assert.deepEqual({...db.prepare('SELECT version, slots FROM mass_plan').get()},{version:4,slots:JSON.stringify(snapshot.plan.slots)});
+assert.throws(()=>apply(createMigration(snapshot)),/CHECK constraint failed/);
+assert.equal(db.prepare('SELECT COUNT(*) n FROM songs').get().n,1);
+assert.equal(db.prepare('SELECT COUNT(*) n FROM song_changes').get().n,1);
+assert.throws(()=>createMigration({...snapshot,songs:[song,song]}),/duplicado/);
+assert.throws(()=>createMigration({...snapshot,songs:[{...song,id:"'; DROP TABLE songs; --"}]}),/UUID/);
+assert.throws(()=>createMigration({...snapshot,songs:[{...song,version:0}]}),/versión/);
+assert.throws(()=>createMigration({...snapshot,songs:[{...song,deleted:true}]}),/activos/);
+assert.throws(()=>createMigration({...snapshot,plan:{version:4,slots:{Piedad:id}}}),/otro momento/);
+assert.throws(()=>createMigration({...snapshot,plan:{version:0,slots:{Entrada:id}}}),/inicial/);
+assert.throws(()=>createMigration({...snapshot,plan:{version:4,slots:{Adoración:id}}}),/inválido/);
+assert.throws(()=>createMigration({...snapshot,songs:[{...song,body:'mal\0'}]}),/datos inválidos/);
+db.close();
+console.log('Importación: UUID/versiones, cifrado literal, guardia de BD vacía, selección válida y rechazo de datos erróneos: OK');

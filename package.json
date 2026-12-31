@@ -1,0 +1,17 @@
+{
+  "name": "cantoral-liturgico",
+  "private": true,
+  "version": "8.0.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node test.cjs && node worker/test.mjs && node scripts/test-import.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

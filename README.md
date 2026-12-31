@@ -1,29 +1,72 @@
-# Cantoral — Cancionero católico
-Prototipo independiente, estático y sin servidor de datos. No contiene canciones reales ni materiales de terceros. Las dos muestras son texto de prueba para comprobar acordes.
-- Buscar por título (sin distinguir tildes), filtrar por tiempo litúrgico y momento, abrir una sola canción.
-- Transponer semitonos y bajos de acordes invertidos; modo de lectura y tamaño de letra.
-- Editor ChordPro, importación de TXT/CHO/CHOPRO/JSON y exportación de respaldo.
-- Repertorio guardado por dispositivo. No sincroniza automáticamente entre equipos. Importar respaldo agrega registros y omite duplicados exactos; nunca vacía el repertorio.
-- Tras una primera visita con internet y activación del service worker, la PWA puede abrirse sin internet. El navegador puede eliminar datos locales, por lo que es importante respaldarlos.
-## Probar
-`python -m http.server 8080` y abrir http://localhost:8080. Usar HTTPS en producción. 
-## Formato de importación
-Un archivo por canción, por ejemplo:
+# Cantoral Litúrgico — Cloudflare autónomo
+Aplicación PWA responsive y offline, con repertorio compartido, letras/acordes, transposición, filtros, lectura y cantos de misa. Este proyecto contiene código y ejemplos sintéticos exclusivamente. El navegador se comunica con su propio Worker por la ruta relativa `/api/`; el Worker usa exclusivamente la propia base Cloudflare D1 mediante el binding `DB`. No hay proxy ni servicios externos.
+
+## Preparación local
+Con Node.js 24 o superior y npm:
+```sh
+npm test
+npm run build
+npm install
+cp wrangler.toml.example wrangler.toml
 ```
-{title: Ejercicio de prueba}
-{key: C}
-{moment: Entrada}
-{season: Adviento, Navidad}
-{c: Verso}
-[C]Texto de prueba [G/B]para verificar.
+El build produce `dist/server/index.js`, un Worker ESM autocontenido (API y archivos visuales). `npm test` simula D1 con SQLite nativo y prueba las reglas de importación; no toca ninguna base real. El test visual opcional `node test-reader.cjs` requiere Playwright y Chromium instalados.
+
+## Crear y desplegar un entorno separado
+Desde la cuenta Cloudflare propietaria, sin cambiar proyectos anteriores:
+```sh
+npx wrangler login
+npx wrangler d1 create cantoral-liturgico
 ```
-Si no se indica tono o momento se asigna C / Sin clasificar, que se pueden editar. Los archivos de letras con acordes sin corchetes se importan como texto; deben adaptarse al formato indicado para transponerse.
+Editar el archivo privado `wrangler.toml` con el nombre único del Worker y el UUID real de la base recién creada (copiar del resultado anterior). Mantener binding `DB`. La configuración de ejemplo no contiene IDs reales.
 
-Una canción puede tener varios tiempos litúrgicos; sin tiempo asignado se muestra en todos. Las canciones previamente guardadas se conservan.
+Para comprobar la migración local primero:
+```sh
+npx wrangler d1 migrations apply DB --local
+npx wrangler dev
+```
+En desarrollo, puede crearse un archivo privado `.dev.vars` con las claves de prueba para editar localmente. En producción no desplegar esas claves.
 
-## Repertorio compartido (versión 6)
-Cloudflare D1 conserva los cantos compartidos. El Worker valida cada escritura y utiliza una sesión de encargado por cookie segura. Configurar los secretos de producción CANTORAL_EDITOR_CODE y CANTORAL_SESSION_KEY en el alojamiento; jamás incluir sus valores en GitHub. Las lecturas son públicas; las escrituras requieren conexión y clave. Cada dispositivo conserva las canciones descargadas con IndexedDB y sincroniza solo cambios. Los cantos antiguos guardados localmente se conservan; no se publican automáticamente. Un encargado puede publicarlos desde el menú al abrirlos. Solo se deben publicar materiales de los que se tenga autorización.
-Pruebas: node test.cjs; node worker/test.mjs (Node 24); node scripts/build.mjs. Migración: drizzle/0000_cantoral.sql.
+### Repertorio y misa existentes (importación opcional)
+Antes de publicar, congelar temporalmente las escrituras en el origen y crear un **snapshot autorizado** de los cantos activos publicados, más la selección actual. Las canciones se suministran en un JSON privado con estructura:
+```json
+{
+  "songs": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Ejercicio sintético",
+      "moment": "Entrada",
+      "key": "C",
+      "body": "[C]Texto de prueba",
+      "seasons": ["Adviento"],
+      "version": 2
+    }
+  ],
+  "plan": {
+    "version": 1,
+    "slots": {"Entrada": "00000000-0000-4000-8000-000000000001"}
+  }
+}
+```
+Si hay canciones retiradas, conservarlas en el respaldo original, pero excluirlas del snapshot de cantos activos de esta nueva instalación. Los dispositivos usan una nueva URL y nueva copia IndexedDB; no se reutiliza el cursor de cambios antiguo. Se preservan UUID, versión, letra, acordes, tiempos, momento y selección. No hay registro de actividad histórico en la nueva base.
+```sh
+node scripts/import-snapshot.mjs /ruta/privada/snapshot.json drizzle/0002_import_snapshot.sql
+npx wrangler d1 migrations apply DB --local
+npx wrangler d1 migrations apply DB --remote
+```
+El importador valida todo el snapshot antes de generar SQL, nunca se conecta a una base y no sobrescribe archivos existentes. La migración es única, con guardia que rechaza una BD con cualquier canto, cambio o selección previa; Wrangler revierte la migración si falla. La nueva base se debe mantener sin acceso público hasta completar el proceso. Verificar recuentos:
+```sh
+npx wrangler d1 execute DB --remote --command "SELECT COUNT(*) AS publicados FROM songs WHERE deleted=0; SELECT COUNT(*) AS cambios FROM song_changes; SELECT version,(SELECT COUNT(*) FROM json_each(slots)) AS momentos FROM mass_plan;"
+```
+La publicación inicial genera un cambio por canto. Si no hay selección original, no debe aparecer fila en mass_plan. Guardar snapshot/SQL fuera del proyecto o bajo acceso privado; no subirlos a repositorios. Eliminar la copia de trabajo SQL después de confirmar importación y respaldo, manteniendo la numeración de futuras migraciones por encima de 0002.
 
-## Cantos de misa (versión 7)
-En el menú, “Cantos de misa” abre la selección activa compartida. El encargado puede elegir un canto publicado de cada uno de los nueve momentos (Entrada, Piedad, Gloria, Aleluya, Ofertorio, Santo, Cordero, Comunión y Salida); Adoración permanece en el repertorio general. No se asignan cantos automáticamente. Los consultantes pueden elegir la pestaña de un momento para abrir la misma hoja de letra y acordes, transponer y ajustar el tamaño de lectura. La última selección sincronizada se guarda en IndexedDB y se consulta sin internet cuando las canciones referidas también estén descargadas. La escritura requiere sesión de encargado y conexión. El servidor valida la versión y que cada canto siga publicado bajo su momento; no altera ni elimina canciones. Aplicar migración incremental `drizzle/0001_mass_plan.sql`. Las pruebas en `worker/test.mjs` cubren lectura pública, autorización, categoría y versión, vaciado y cambios de canciones asociadas.
+### Secretos y publicación
+Configurar dos secretos diferentes por la CLI (no en código, comandos de línea con valores, capturas ni GitHub):
+```sh
+npx wrangler secret put CANTORAL_SESSION_KEY
+npx wrangler secret put CANTORAL_EDITOR_CODE
+npx wrangler deploy
+```
+Usar una clave de sesión aleatoria de al menos 32 bytes y una clave de encargado fuerte, larga y aleatoria. Conservar las dos en un sitio privado. Si los comandos de secretos requieren que exista el Worker, crear/desplegar primero sin secretos (edición bloqueada); completar secretos antes de anunciar el enlace. Cambiar la clave de sesión invalida sesiones anteriores. El código de encargado no es una cuenta individual: las escrituras quedan protegidas por cookie segura de 24 h, origen y versión del registro. La lectura es pública por diseño. Utilizar solo material autorizado para publicar. Considerar protección anti-intentos de contraseña adicional si se utiliza un código corto; no usar PIN numérico.
+
+### Validación tras publicar
+Abrir la URL workers.dev de la cuenta o el dominio configurado. Comprobar lectura de `/api/session` (editor=false), `/api/songs?since=0`, `/api/mass`, menú y vista en móvil. Confirmar inicio de encargado y transposición; cerrar sesión. Cargar la PWA y comprobar modo sin conexión tras sincronizar. La antigua instalación no se modifica ni redirige; compartir el nuevo enlace solo tras aceptación y verificación.
